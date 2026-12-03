@@ -1,0 +1,43 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+import json
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from . import store
+
+router = APIRouter()
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+
+class MemoryCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=8000)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+@router.get("/tasks")
+def get_tasks():
+    return {"items": store.list_rows("tasks")}
+
+@router.post("/tasks", status_code=201)
+def create_task(payload: TaskCreate):
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="title must not be blank")
+    return store.insert_task(str(uuid4()), title, now_iso())
+
+@router.get("/memories")
+def get_memories():
+    items = store.list_rows("memories")
+    for item in items:
+        item["tags"] = json.loads(item["tags"])
+    return {"items": items}
+
+@router.post("/memories", status_code=201)
+def create_memory(payload: MemoryCreate):
+    content = payload.content.strip()
+    if not content:
+        raise HTTPException(status_code=422, detail="content must not be blank")
+    tags = [tag.strip()[:40] for tag in payload.tags if tag.strip()]
+    return store.insert_memory(str(uuid4()), content, tags, now_iso())
