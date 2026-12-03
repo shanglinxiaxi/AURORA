@@ -16,7 +16,9 @@ void main() {
 
   testWidgets('shows AURORA navigation shell', (tester) async {
     await tester.pumpWidget(const AuroraApp());
-    await tester.pumpAndSettle();
+    // The empty task ListView has an ongoing scroll activity; pump a bounded
+    // frame instead of waiting for every ticker to settle.
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('AURORA'), findsOneWidget);
     expect(find.text('Tasks'), findsOneWidget);
