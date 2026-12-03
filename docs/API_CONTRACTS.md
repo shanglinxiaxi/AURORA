@@ -27,3 +27,27 @@ Changes to required fields, field meaning, enum values, or serialization formats
 ## Not yet specified
 
 Authentication claims, user/tenant ownership, sync cursors, revision numbers, conflict resolution, deletion tombstones, and server-side audit metadata are intentionally not part of this first contract. They must be designed before production synchronization is implemented.
+
+
+## Intelligence request envelope (prototype)
+
+```http
+POST /api/v1/intelligence/execute
+Content-Type: application/json
+```
+
+Request fields:
+- `text`: required, 1–8000 characters before trimming
+- `session_id`: optional opaque session identifier
+- `locale`: optional locale hint, defaults to `zh-CN`
+- `allow_network`: consent hint; does not itself trigger or authorize network access
+- `permissions`: declared permission labels; currently informational only
+
+The prototype response contains:
+- `request_id`, `session_id`, `status`, `created_at`
+- `intent`: deterministic classification, confidence, and reason
+- `plan`: plan ID, execution mode, side-effect declaration, and ordered steps
+- `result`: response text and runtime identity
+- `provenance`: execution mode, network usage, executed tools, and memory-write status
+
+The current deterministic runtime performs no external calls, tool execution, or memory writes. It is a vertical-slice scaffold, not a production agent. Consent, authentication, permission enforcement, and approval workflows must be implemented before connecting remote inference or side-effecting tools.
