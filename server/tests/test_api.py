@@ -75,3 +75,40 @@ def test_create_and_list_memory(client):
 def test_reject_blank_memory(client):
     response = client.post("/api/v1/memories", json={"content": "   "})
     assert response.status_code == 422
+
+
+def test_intelligence_request_lifecycle_is_deterministic_and_side_effect_free(client):
+    response = client.post(
+        "/api/v1/intelligence/execute",
+        json={"text": "帮我创建任务：检查设备", "session_id": "session-1"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed"
+    assert body["session_id"] == "session-1"
+    assert body["intent"]["name"] == "task"
+    assert body["plan"]["execution_mode"] == "deterministic"
+    assert body["plan"]["side_effects"] is False
+    assert body["provenance"]["network_used"] is False
+    assert body["provenance"]["tools_executed"] == []
+    assert body["provenance"]["memory_written"] is False
+
+
+def test_intelligence_general_request_returns_typed_envelope(client):
+    response = client.post(
+        "/api/v1/intelligence/execute",
+        json={"text": "你好", "allow_network": True},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["intent"]["name"] == "general"
+    # Consent is not equivalent to authorization or a network call.
+    assert body["provenance"]["network_used"] is False
+
+
+def test_intelligence_request_rejects_blank_text(client):
+    response = client.post(
+        "/api/v1/intelligence/execute",
+        json={"text": "   "},
+    )
+    assert response.status_code == 422
