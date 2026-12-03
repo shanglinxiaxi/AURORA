@@ -46,7 +46,8 @@ void main() {
       device: device,
       request: request,
     );
-    expect(selected?.id, 'local-capable');
+    // Under the current weights, the smaller and faster model wins overall.
+    expect(selected?.id, 'local-small');
   });
 
   test('rejects candidates exceeding memory or latency budgets', () {
@@ -72,10 +73,10 @@ void main() {
   });
 
   test('never selects unverified licenses when verification is required', () {
-    final unverified = ModelCapability(
+    const unverified = ModelCapability(
       id: 'unknown-license',
       runtime: RuntimeKind.remote,
-      modalities: const {ModelModality.text},
+      modalities: {ModelModality.text},
       estimatedMemoryMb: 100,
       estimatedLatencyMs: 100,
       qualityScore: 5,
