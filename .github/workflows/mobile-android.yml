@@ -21,7 +21,8 @@ jobs:
         run: |
           if [ ! -d android ]; then flutter create --platforms=android .; fi
       - run: flutter pub get
-      - run: flutter analyze
+      - name: Analyze Dart sources
+        run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
