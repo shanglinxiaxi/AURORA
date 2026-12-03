@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from . import store
+from .intelligence.orchestrator import IntelligenceRequest, execute_request
 
 router = APIRouter()
 
@@ -71,3 +72,12 @@ def create_memory(payload: MemoryCreate):
         raise HTTPException(status_code=422, detail="content must not be blank")
     tags = [tag.strip()[:40] for tag in payload.tags if tag.strip()]
     return store.insert_memory(str(uuid4()), content, tags, now_iso())
+
+
+@router.post("/intelligence/execute")
+def execute_intelligence_request(payload: IntelligenceRequest):
+    """Run the safe deterministic request lifecycle; no external side effects."""
+    try:
+        return execute_request(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
