@@ -88,6 +88,7 @@ The development API currently has no authentication or authorization. SQLite is 
 
 ## Architecture and attribution
 
+- [Platform blueprint and module boundaries](docs/PLATFORM_BLUEPRINT.md)
 - [Architecture overview](docs/ARCHITECTURE.md)
 - [2026 intelligence research and model strategy](docs/INTELLIGENCE_RESEARCH_2026.md)
 - [Development roadmap](docs/ROADMAP.md)
