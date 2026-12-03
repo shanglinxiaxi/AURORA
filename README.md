@@ -89,6 +89,7 @@ The development API currently has no authentication or authorization. SQLite is 
 ## Architecture and attribution
 
 - [Architecture overview](docs/ARCHITECTURE.md)
+- [2026 intelligence research and model strategy](docs/INTELLIGENCE_RESEARCH_2026.md)
 - [Development roadmap](docs/ROADMAP.md)
 - [API contracts](docs/API_CONTRACTS.md)
 - [Technical provenance and attribution](docs/TECHNICAL_PROVENANCE.md)
