@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -45,13 +45,13 @@ class ExecutionPlan:
     side_effects: bool = False
 
 
-class DeterministicRuntime:
+class MemoryRetriever(Protocol):\n    def search(self, query: str, limit: int = 5) -> list[dict]: ...\n\n\nclass DeterministicRuntime:
     """Safe baseline runtime used until real model adapters are integrated."""
 
     name = "deterministic-baseline"
     version = "0.1.0"
 
-    def generate(self, text: str, intent: Intent, plan: ExecutionPlan) -> str:
+    def generate(\n        self, text: str, intent: Intent, plan: ExecutionPlan,\n        memory_context: list[dict] | None = None,\n    ) -> str:
         if intent.name == "task":
             return "已识别为任务类请求。当前版本可生成执行计划，尚未自动创建或修改任务。"
         if intent.name == "memory":
@@ -99,7 +99,7 @@ def build_plan(intent: Intent) -> ExecutionPlan:
     )
 
 
-def execute_request(payload: IntelligenceRequest) -> dict:
+def execute_request(\n    payload: IntelligenceRequest, memory_retriever: MemoryRetriever | None = None,\n) -> dict:
     text = payload.text.strip()
     if not text:
         raise ValueError("text must not be blank")
