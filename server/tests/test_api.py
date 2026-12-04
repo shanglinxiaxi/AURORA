@@ -112,3 +112,42 @@ def test_intelligence_request_rejects_blank_text(client):
         json={"text": "   "},
     )
     assert response.status_code == 422
+
+
+def test_intelligence_memory_context_is_opt_in_and_retrieved(client):
+    saved = client.post(
+        "/api/v1/memories",
+        json={"content": "AURORA uses a local-first architecture", "tags": ["platform"]},
+    )
+    assert saved.status_code == 201
+
+    without_opt_in = client.post(
+        "/api/v1/intelligence/execute",
+        json={"text": "解释一下 local-first architecture"},
+    )
+    assert without_opt_in.status_code == 200
+    assert without_opt_in.json()["result"]["memory_context"] == []
+    assert without_opt_in.json()["provenance"]["memory_read"] is False
+
+    with_opt_in = client.post(
+        "/api/v1/intelligence/execute",
+        json={
+            "text": "解释一下 local-first architecture",
+            "include_memory_context": True,
+            "memory_limit": 3,
+        },
+    )
+    assert with_opt_in.status_code == 200
+    context = with_opt_in.json()["result"]["memory_context"]
+    assert len(context) == 1
+    assert context[0]["id"] == saved.json()["id"]
+    assert with_opt_in.json()["provenance"]["memory_read"] is True
+    assert with_opt_in.json()["provenance"]["memory_written"] is False
+
+
+def test_intelligence_memory_limit_is_bounded(client):
+    response = client.post(
+        "/api/v1/intelligence/execute",
+        json={"text": "test", "include_memory_context": True, "memory_limit": 11},
+    )
+    assert response.status_code == 422
