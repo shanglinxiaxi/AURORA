@@ -20,6 +20,10 @@ jobs:
       - name: Generate Android wrapper if absent
         run: |
           if [ ! -d android ]; then flutter create --platforms=android .; fi
+      - name: Install AURORA Android inference bridge host
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/example/aurora_mobile
+          cp native/android/MainActivity.kt android/app/src/main/kotlin/com/example/aurora_mobile/MainActivity.kt
       - run: flutter pub get
       - name: Analyze Dart sources
         run: flutter analyze --no-fatal-infos
