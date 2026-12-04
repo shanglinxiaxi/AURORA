@@ -8,8 +8,9 @@ from pydantic import BaseModel, Field
 
 from . import store
 from .intelligence.orchestrator import IntelligenceRequest, execute_request
+from .providers.sqlite_memory import SQLiteMemoryContextProvider
 
-router = APIRouter()
+router = APIRouter()\nmemory_context_provider = SQLiteMemoryContextProvider()
 
 
 def now_iso() -> str:
@@ -78,6 +79,6 @@ def create_memory(payload: MemoryCreate):
 def execute_intelligence_request(payload: IntelligenceRequest):
     """Run the safe deterministic request lifecycle; no external side effects."""
     try:
-        return execute_request(payload)
+        return execute_request(payload, memory_context_provider)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
