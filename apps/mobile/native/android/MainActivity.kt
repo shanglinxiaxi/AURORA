@@ -1,7 +1,6 @@
 package com.example.aurora_mobile
 
 import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.SamplerConfig
@@ -20,7 +19,6 @@ class MainActivity : FlutterActivity() {
     private val channelName = "aurora/inference"
     private val inferenceExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var engine: Engine? = null
-    private var conversation: Conversation? = null
     private var loadedModelId: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -78,9 +76,6 @@ class MainActivity : FlutterActivity() {
         candidate.initialize()
         engine = candidate
         loadedModelId = modelId
-        conversation = candidate.createConversation(ConversationConfig(
-            maxOutputToken = 512
-        ))
         result.success(mapOf("loaded" to true, "modelId" to modelId, "runtimeId" to "litert-lm"))
     }
 
@@ -91,7 +86,7 @@ class MainActivity : FlutterActivity() {
         temperature: Double,
         result: MethodChannel.Result
     ) {
-        require(engine != null && conversation != null) { "No model is loaded." }
+        require(engine != null) { "No model is loaded." }
         require(!prompt.isNullOrBlank()) { "Prompt must not be blank." }
         require(maxOutputTokens in 1..4096) { "maxOutputTokens must be between 1 and 4096." }
         require(temperature in 0.0..2.0) { "temperature must be between 0 and 2." }
@@ -118,8 +113,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun unloadModel() {
-        conversation?.let { it.close() }
-        conversation = null
         engine?.let { it.close() }
         engine = null
         loadedModelId = null
