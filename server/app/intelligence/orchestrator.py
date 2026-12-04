@@ -1,9 +1,4 @@
-"""Minimal end-to-end intelligence vertical slice.
-
-This first implementation is deliberately deterministic and side-effect free.
-It proves the request lifecycle without pretending that a real LLM or tool
-executor is already connected.
-"""
+"""Deterministic intelligence request lifecycle with optional memory context."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -20,6 +15,8 @@ class IntelligenceRequest(BaseModel):
     locale: str = Field(default="zh-CN", max_length=20)
     allow_network: bool = False
     permissions: list[str] = Field(default_factory=list, max_length=20)
+    include_memory_context: bool = False
+    memory_limit: int = Field(default=5, ge=1, le=10)
 
 
 @dataclass(frozen=True)
@@ -45,18 +42,33 @@ class ExecutionPlan:
     side_effects: bool = False
 
 
-class MemoryRetriever(Protocol):\n    def search(self, query: str, limit: int = 5) -> list[dict]: ...\n\n\nclass DeterministicRuntime:
+class MemoryRetriever(Protocol):
+    def search(self, query: str, limit: int = 5) -> list[dict]: ...
+
+
+class DeterministicRuntime:
     """Safe baseline runtime used until real model adapters are integrated."""
 
     name = "deterministic-baseline"
-    version = "0.1.0"
+    version = "0.2.0"
 
-    def generate(\n        self, text: str, intent: Intent, plan: ExecutionPlan,\n        memory_context: list[dict] | None = None,\n    ) -> str:
+    def generate(
+        self,
+        text: str,
+        intent: Intent,
+        plan: ExecutionPlan,
+        memory_context: list[dict] | None = None,
+    ) -> str:
         if intent.name == "task":
             return "已识别为任务类请求。当前版本可生成执行计划，尚未自动创建或修改任务。"
         if intent.name == "memory":
-            return "已识别为记忆类请求。当前版本已具备独立本地记忆模块，尚未在此链路中自动写入记忆。"
+            return "已识别为记忆类请求。当前版本不会在此链路中自动写入记忆。"
         if intent.name == "explain":
+            if memory_context:
+                return (
+                    f"已识别为信息处理请求，并检索到 {len(memory_context)} 条相关记忆。"
+                    "当前确定性运行时尚未进行生成式综合。"
+                )
             return "已识别为信息处理请求。当前使用确定性基础运行时，尚未连接生成式模型。"
         return "请求已进入 AURORA 智能中枢。当前基础运行时仅完成意图识别与计划生成。"
 
@@ -99,19 +111,25 @@ def build_plan(intent: Intent) -> ExecutionPlan:
     )
 
 
-def execute_request(\n    payload: IntelligenceRequest, memory_retriever: MemoryRetriever | None = None,\n) -> dict:
+def execute_request(
+    payload: IntelligenceRequest,
+    memory_retriever: MemoryRetriever | None = None,
+) -> dict:
     text = payload.text.strip()
     if not text:
         raise ValueError("text must not be blank")
 
-    request_id = str(uuid4())
     intent = classify_intent(text)
     plan = build_plan(intent)
+    memory_context: list[dict] = []
+    if payload.include_memory_context and memory_retriever is not None:
+        memory_context = memory_retriever.search(text, payload.memory_limit)
+
     runtime = DeterministicRuntime()
-    output = runtime.generate(text, intent, plan)
+    output = runtime.generate(text, intent, plan, memory_context)
 
     return {
-        "request_id": request_id,
+        "request_id": str(uuid4()),
         "session_id": payload.session_id,
         "status": "completed",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -126,11 +144,13 @@ def execute_request(\n    payload: IntelligenceRequest, memory_retriever: Memory
             "text": output,
             "runtime": runtime.name,
             "runtime_version": runtime.version,
+            "memory_context": memory_context,
         },
         "provenance": {
             "mode": "local-deterministic",
             "network_used": False,
             "tools_executed": [],
+            "memory_read": bool(memory_context),
             "memory_written": False,
         },
     }
