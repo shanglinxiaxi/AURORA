@@ -41,13 +41,13 @@ Request fields:
 - `session_id`: optional opaque session identifier
 - `locale`: optional locale hint, defaults to `zh-CN`
 - `allow_network`: consent hint; does not itself trigger or authorize network access
-- `permissions`: declared permission labels; currently informational only
+- `permissions`: declared permission labels; currently informational only\n- `include_memory_context`: opt-in memory retrieval; defaults to `false`\n- `memory_limit`: maximum returned memories, 1–10, defaults to 5
 
 The prototype response contains:
 - `request_id`, `session_id`, `status`, `created_at`
 - `intent`: deterministic classification, confidence, and reason
 - `plan`: plan ID, execution mode, side-effect declaration, and ordered steps
-- `result`: response text and runtime identity
+- `result`: response text, runtime identity, and retrieved `memory_context` (empty unless opted in)\n- `provenance`: includes `memory_read` and `memory_written`
 - `provenance`: execution mode, network usage, executed tools, and memory-write status
 
-The current deterministic runtime performs no external calls, tool execution, or memory writes. It is a vertical-slice scaffold, not a production agent. Consent, authentication, permission enforcement, and approval workflows must be implemented before connecting remote inference or side-effecting tools.
+Memory retrieval is opt-in and uses a replaceable SQLite lexical provider, bounded to the latest 500 records. It is not semantic/vector retrieval. The current deterministic runtime performs no external calls, tool execution, or memory writes. It is a vertical-slice scaffold, not a production agent. Consent, authentication, permission enforcement, and approval workflows must be implemented before connecting remote inference or side-effecting tools.
