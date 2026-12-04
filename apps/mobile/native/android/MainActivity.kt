@@ -3,6 +3,8 @@ package com.example.aurora_mobile
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import java.io.File
@@ -93,17 +95,26 @@ class MainActivity : FlutterActivity() {
         require(!prompt.isNullOrBlank()) { "Prompt must not be blank." }
         require(maxOutputTokens in 1..4096) { "maxOutputTokens must be between 1 and 4096." }
         require(temperature in 0.0..2.0) { "temperature must be between 0 and 2." }
-        val active = conversation!!
-        val started = System.nanoTime()
-        val response = active.sendMessage(prompt)
-        val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started).toInt()
-        result.success(mapOf(
-            "text" to response.text,
-            "runtimeId" to "litert-lm-cpu",
-            "elapsedMilliseconds" to elapsed,
-            "inputTokens" to 0,
-            "outputTokens" to 0
+        val activeEngine = engine!!
+        val requestConversation = activeEngine.createConversation(ConversationConfig(
+            systemInstruction = systemPrompt?.takeIf { it.isNotBlank() }?.let { Contents.of(it) },
+            samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = temperature),
+            maxOutputToken = maxOutputTokens
         ))
+        val started = System.nanoTime()
+        try {
+            val response = requestConversation.sendMessage(prompt)
+            val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started).toInt()
+            result.success(mapOf(
+                "text" to response.text,
+                "runtimeId" to "litert-lm-cpu",
+                "elapsedMilliseconds" to elapsed,
+                "inputTokens" to 0,
+                "outputTokens" to 0
+            ))
+        } finally {
+            requestConversation.close()
+        }
     }
 
     private fun unloadModel() {
