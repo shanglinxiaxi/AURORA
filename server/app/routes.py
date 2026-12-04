@@ -10,7 +10,8 @@ from . import store
 from .intelligence.orchestrator import IntelligenceRequest, execute_request
 from .providers.sqlite_memory import SQLiteMemoryContextProvider
 
-router = APIRouter()\nmemory_context_provider = SQLiteMemoryContextProvider()
+router = APIRouter()
+memory_context_provider = SQLiteMemoryContextProvider()
 
 
 def now_iso() -> str:
