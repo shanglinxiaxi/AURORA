@@ -7,6 +7,8 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import java.io.File
+import android.os.Handler
+import android.os.Looper
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -17,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "aurora/inference"
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val inferenceExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var engine: Engine? = null
     private var loadedModelId: String? = null
@@ -28,7 +31,7 @@ class MainActivity : FlutterActivity() {
                 inferenceExecutor.execute {
                     try {
                         when (call.method) {
-                            "getRuntimeStatus" -> result.success(
+                            "getRuntimeStatus" -> replySuccess(result, 
                                 mapOf(
                                     "available" to true,
                                     "runtimeId" to "litert-lm",
@@ -47,12 +50,12 @@ class MainActivity : FlutterActivity() {
                             )
                             "unloadModel" -> {
                                 unloadModel()
-                                result.success(null)
+                                replySuccess(result, null)
                             }
-                            else -> result.notImplemented()
+                            else -> mainHandler.post { result.notImplemented() }
                         }
                     } catch (error: Throwable) {
-                        result.error("INFERENCE_ERROR", error.message ?: error.javaClass.simpleName, null)
+                        replyError(result, "INFERENCE_ERROR", error.message ?: error.javaClass.simpleName)
                     }
                 }
             }
@@ -76,7 +79,7 @@ class MainActivity : FlutterActivity() {
         candidate.initialize()
         engine = candidate
         loadedModelId = modelId
-        result.success(mapOf("loaded" to true, "modelId" to modelId, "runtimeId" to "litert-lm"))
+        replySuccess(result, mapOf("loaded" to true, "modelId" to modelId, "runtimeId" to "litert-lm"))
     }
 
     private fun generate(
@@ -100,8 +103,8 @@ class MainActivity : FlutterActivity() {
         try {
             val response = requestConversation.sendMessage(prompt)
             val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started).toInt()
-            result.success(mapOf(
-                "text" to response.text,
+            replySuccess(result, mapOf(
+                "text" to response.toString(),
                 "runtimeId" to "litert-lm-cpu",
                 "elapsedMilliseconds" to elapsed,
                 "inputTokens" to 0,
@@ -110,6 +113,14 @@ class MainActivity : FlutterActivity() {
         } finally {
             requestConversation.close()
         }
+    }
+
+    private fun replySuccess(result: MethodChannel.Result, value: Any?) {
+        mainHandler.post { result.success(value) }
+    }
+
+    private fun replyError(result: MethodChannel.Result, code: String, message: String) {
+        mainHandler.post { result.error(code, message, null) }
     }
 
     private fun unloadModel() {
