@@ -37,6 +37,7 @@ void main() {
       energyScore: 4,
       licenseId: 'Apache-2.0',
       licenseVerified: true,
+      modelPath: '/models/tiny-test.litertlm',
     );
     expect(
       () => runtime.load(model),
