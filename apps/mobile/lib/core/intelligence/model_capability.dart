@@ -13,6 +13,7 @@ class ModelCapability {
     required this.energyScore,
     required this.licenseId,
     required this.licenseVerified,
+    this.modelPath,
     this.requiresNetwork = false,
   });
 
@@ -25,6 +26,7 @@ class ModelCapability {
   final double energyScore;
   final String licenseId;
   final bool licenseVerified;
+  final String? modelPath;
   final bool requiresNetwork;
 }
 
