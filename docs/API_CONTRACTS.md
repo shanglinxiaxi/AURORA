@@ -51,3 +51,16 @@ The prototype response contains:
 - `provenance`: execution mode, network usage, executed tools, and memory-write status
 
 Memory retrieval is opt-in and uses a replaceable SQLite lexical provider, bounded to the latest 500 records. It is not semantic/vector retrieval. The current deterministic runtime performs no external calls, tool execution, or memory writes. It is a vertical-slice scaffold, not a production agent. Consent, authentication, permission enforcement, and approval workflows must be implemented before connecting remote inference or side-effecting tools.
+
+
+## Runtime selection (prototype)
+
+The intelligence orchestrator now resolves execution through an injectable runtime provider registry. The registry reuses the shared candidate router and its hard constraints for modality, latency, memory, energy, network/cloud consent, and verified licensing.
+
+- The default registry contains only the deterministic local baseline provider.
+- A provider that requires network access is eligible only when both `allow_network` and `allow_cloud` are true. Both default to `false`.
+- Setting consent does not create a cloud provider, establish a connection, or guarantee execution. A provider must be explicitly registered and available.
+- If no provider satisfies the hard constraints, the request returns `status: unavailable` and does not execute a fallback that violates those constraints.
+- The response provenance includes `selected_runtime` and `routing_reason`.
+
+The registry is an execution-selection boundary, not a model loader. No actual LLM adapter, remote inference transport, model download, or automatic model discovery is included in this stage.
