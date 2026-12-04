@@ -48,7 +48,7 @@ class IntelligenceApiClient {
       const Duration(seconds: 15),
     );
     request.headers.contentType = ContentType.json;
-    request.headers.accept = ContentType.json.mimeType;
+    request.headers.set(HttpHeaders.acceptHeader, ContentType.json.mimeType);
     request.write(jsonEncode({
       'text': text.trim(),
       'locale': 'zh-CN',
