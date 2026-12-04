@@ -34,7 +34,7 @@ class AndroidInferenceRuntime implements InferenceRuntime {
     try {
       final result = await _channel.invokeMapMethod<String, Object?>(
         'loadModel',
-        {'modelId': model.id, 'licenseId': model.licenseId},
+        {'modelId': model.id, 'licenseId': model.licenseId, 'modelPath': model.modelPath},
       );
       if (result?['loaded'] != true) {
         throw RuntimeException(
