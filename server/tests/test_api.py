@@ -90,6 +90,9 @@ def test_intelligence_request_lifecycle_is_deterministic_and_side_effect_free(cl
     assert body["plan"]["execution_mode"] == "deterministic"
     assert body["plan"]["side_effects"] is False
     assert body["provenance"]["network_used"] is False
+    assert body["result"]["runtime"] == "deterministic-baseline"
+    assert body["provenance"]["selected_runtime"] == "deterministic-baseline"
+    assert body["provenance"]["routing_reason"]
     assert body["provenance"]["tools_executed"] == []
     assert body["provenance"]["memory_written"] is False
 
@@ -104,6 +107,7 @@ def test_intelligence_general_request_returns_typed_envelope(client):
     assert body["intent"]["name"] == "general"
     # Consent is not equivalent to authorization or a network call.
     assert body["provenance"]["network_used"] is False
+    assert body["provenance"]["selected_runtime"] == "deterministic-baseline"
 
 
 def test_intelligence_request_rejects_blank_text(client):
