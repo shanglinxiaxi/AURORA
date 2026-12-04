@@ -14,6 +14,7 @@ class IntelligenceRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=128)
     locale: str = Field(default="zh-CN", max_length=20)
     allow_network: bool = False
+    allow_cloud: bool = False
     permissions: list[str] = Field(default_factory=list, max_length=20)
     include_memory_context: bool = False
     memory_limit: int = Field(default=5, ge=1, le=10)
@@ -73,6 +74,39 @@ class DeterministicRuntime:
         return "请求已进入 AURORA 智能中枢。当前基础运行时仅完成意图识别与计划生成。"
 
 
+
+class DeterministicProvider:
+    """Registered local provider wrapping the safe deterministic baseline."""
+
+    def __init__(self) -> None:
+        from .routing import Candidate
+
+        self._candidate = Candidate(
+            name="deterministic-baseline",
+            quality=0.55,
+            reliability=1.0,
+            latency_ms=5,
+            memory_mb=32,
+            energy_mwh=0.1,
+            cost_usd=0.0,
+            privacy_penalty=0.0,
+            modalities=frozenset({"text"}),
+            requires_network=False,
+            license_verified=True,
+            available=True,
+        )
+        self._runtime = DeterministicRuntime()
+
+    @property
+    def candidate(self):
+        return self._candidate
+
+    def generate(self, request) -> str:
+        return self._runtime.generate(
+            request.text, request.intent, request.plan, request.memory_context
+        )
+
+
 def classify_intent(text: str) -> Intent:
     normalized = text.strip().lower()
     if normalized.startswith(("task:", "任务:", "任务：")) or any(
@@ -125,13 +159,34 @@ def execute_request(
     if payload.include_memory_context and memory_retriever is not None:
         memory_context = memory_retriever.search(text, payload.memory_limit)
 
-    runtime = DeterministicRuntime()
-    output = runtime.generate(text, intent, plan, memory_context)
+    # Import lazily to keep provider contracts independent from orchestration types.
+    from .routing import Constraints
+    from .runtime_registry import RuntimeInput, RuntimeRegistry
+
+    registry = RuntimeRegistry([DeterministicProvider()])
+    selection = registry.resolve(
+        Constraints(
+            allow_network=payload.allow_network,
+            allow_cloud=payload.allow_cloud,
+        )
+    )
+    if selection.provider is None:
+        output = "当前设备与权限条件下没有可用运行时，未执行请求。"
+        runtime_name = None
+        runtime_version = None
+        status = "unavailable"
+    else:
+        output = selection.provider.generate(
+            RuntimeInput(text, intent, plan, memory_context)
+        )
+        runtime_name = selection.provider.candidate.name
+        runtime_version = DeterministicRuntime.version
+        status = "completed"
 
     return {
         "request_id": str(uuid4()),
         "session_id": payload.session_id,
-        "status": "completed",
+        "status": status,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "intent": asdict(intent),
         "plan": {
@@ -142,12 +197,14 @@ def execute_request(
         },
         "result": {
             "text": output,
-            "runtime": runtime.name,
-            "runtime_version": runtime.version,
+            "runtime": runtime_name,
+            "runtime_version": runtime_version,
             "memory_context": memory_context,
         },
         "provenance": {
-            "mode": "local-deterministic",
+            "mode": "local-deterministic" if runtime_name else "unavailable",
+            "selected_runtime": runtime_name,
+            "routing_reason": selection.decision.reason,
             "network_used": False,
             "tools_executed": [],
             "memory_read": bool(memory_context),
