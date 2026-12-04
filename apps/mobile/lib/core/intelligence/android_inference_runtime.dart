@@ -12,7 +12,7 @@ class AndroidInferenceRuntime implements InferenceRuntime {
   final MethodChannel _channel;
 
   @override
-  RuntimeKind get kind => RuntimeKind.execuTorch;
+  RuntimeKind get kind => RuntimeKind.liteRtLm;
 
   @override
   Future<bool> isAvailable() async {
