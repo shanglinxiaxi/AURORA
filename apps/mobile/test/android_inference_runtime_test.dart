@@ -29,7 +29,7 @@ void main() {
     final runtime = AndroidInferenceRuntime(channel: channel);
     const model = ModelCapability(
       id: 'tiny-test',
-      runtime: RuntimeKind.execuTorch,
+      runtime: RuntimeKind.liteRtLm,
       modalities: {ModelModality.text},
       estimatedMemoryMb: 512,
       estimatedLatencyMs: 1000,
@@ -68,7 +68,7 @@ void main() {
     final runtime = AndroidInferenceRuntime(channel: channel);
     const model = ModelCapability(
       id: 'unverified',
-      runtime: RuntimeKind.execuTorch,
+      runtime: RuntimeKind.liteRtLm,
       modalities: {ModelModality.text},
       estimatedMemoryMb: 512,
       estimatedLatencyMs: 1000,
